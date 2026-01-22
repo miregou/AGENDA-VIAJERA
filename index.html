@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <!-- CONFIGURACIÓN NATIVA DE APP (PWA COMPATIBLE) -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mi Diario">
+    <meta name="theme-color" content="#3b82f6">
+    
+    <!-- Iconos del Sistema -->
+    <link rel="icon" type="image/png" href="https://fonts.gstatic.com/s/i/short-term/release/googlestandardsymbols/book/default/48px.svg">
+    <link rel="apple-touch-icon" href="https://fonts.gstatic.com/s/i/short-term/release/googlestandardsymbols/book/default/48px.svg">
+
+    <!-- Manifest dinámico vía Data URI para evitar errores de protocolo -->
+    <link rel="manifest" href="data:application/manifest+json,{%22name%22:%22Mi%20Diario%20SAAC%22,%22short_name%22:%22Diario%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22orientation%22:%22landscape%22,%22background_color%22:%22#cbd5e1%22,%22theme_color%22:%22#3b82f6%22}">
+
+    <title>Mi Diario de Historias - SAAC PRO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&family=Patrick+Hand&display=swap');
+        
+        :root {
+            --paper-bg: #fffdf5;
+            --casa: #3b82f6;
+            --cole: #ef4444;
+            --agua: #10b981;
+            --finde: #f59e0b;
+        }
+
+        body { 
+            font-family: 'Lexend', sans-serif; 
+            background-color: #cbd5e1;
+            background-image: radial-gradient(#94a3b8 1px, transparent 1px);
+            background-size: 35px 35px;
+            margin: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        .font-caligrafia { font-family: 'Patrick Hand', cursive; }
+
+        /* ESCENA 3D Y LIBRO */
+        .book-scene {
+            perspective: 3000px;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .book {
+            width: 90%;
+            height: 92%;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 1s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* PORTADA */
+        .book-cover {
+            position: absolute;
+            inset: 0;
+            background: #ffffff;
+            z-index: 100;
+            transform-origin: left;
+            transition: transform 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+            backface-visibility: hidden;
+            border-radius: 10px 50px 50px 10px;
+            box-shadow: 30px 30px 80px rgba(0,0,0,0.3);
+            border-left: 22px solid #1e293b;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: auto;
+        }
+
+        .book.open .book-cover { transform: rotateY(-175deg); pointer-events: none; }
+
+        /* INTERIOR DIVIDIDO */
+        .book-content {
+            position: absolute;
+            inset: 0;
+            background: #fff;
+            border-radius: 0 50px 50px 0;
+            display: grid;
+            grid-template-columns: 44% 56%;
+            box-shadow: inset 25px 0 50px rgba(0,0,0,0.1);
+            z-index: 10;
+            overflow: hidden;
+        }
+
+        .col-left {
+            border-right: 3px solid #f1f5f9;
+            padding: 1.5rem 2rem;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            background: #fff;
+        }
+
+        .col-right {
+            display: flex;
+            flex-direction: column;
+            background: #fafaf9;
+            height: 100%;
+        }
+
+        .reading-view {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            background-image: linear-gradient(#e5e7eb 1px, transparent 1px);
+            background-size: 100% 2.8rem;
+            cursor: pointer;
+        }
+
+        /* LEYENDA VISUAL */
+        .legend-bar {
+            display: flex;
+            justify-content: space-around;
+            padding: 10px;
+            background: #fff;
+            border-bottom: 2px solid #f1f5f9;
+            font-size: 0.7rem;
+            font-weight: 800;
+        }
+        .legend-item { display: flex; align-items: center; gap: 6px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; }
+
+        /* TECLADO QWERTY PROFESIONAL */
+        #keyboard {
+            background: #e5e7eb;
+            padding: 10px 6px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            border-top: 4px solid #cbd5e1;
+            height: 315px; 
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 100;
+        }
+
+        .keyboard-hidden { transform: translateY(100%); position: absolute; bottom: 0; width: 100%; }
+
+        .kb-row { display: flex; justify-content: center; gap: 4px; width: 100%; }
+
+        .key {
+            background: #ffffff;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.25rem;
+            color: #334155;
+            box-shadow: 0 3px 0 #94a3b8;
+            cursor: pointer;
+            height: 52px;
+            flex: 1;
+            max-width: 60px;
+            transition: all 0.05s;
+        }
+        .key:active { transform: translateY(2px); box-shadow: 0 1px 0 #94a3b8; background: #f1f5f9; }
+        
+        .key-special { background: #94a3b8; color: white; max-width: 90px; font-size: 0.8rem; }
+        .key-emoji { background: #fefce8; font-size: 1.8rem; border: 1px solid #fde047; }
+        .key-space { max-width: 350px; }
+        .key-del { background: #fda4af; color: #9f1239; max-width: 90px; }
+        .key-save { background: #22c55e; color: white; max-width: 140px; font-size: 0.85rem; box-shadow: 0 4px 0 #16a34a; }
+
+        /* BOCADILLOS */
+        .bubble {
+            background: #fff;
+            border: 2.5px solid #1e293b;
+            border-radius: 1.2rem;
+            padding: 0.7rem 1.2rem;
+            margin-bottom: 0.8rem;
+            position: relative;
+            cursor: pointer;
+        }
+        .bubble.active { border-color: var(--active-color, #3b82f6); background: #f0f9ff; }
+        .bubble::after {
+            content: ''; position: absolute; bottom: -10px; left: 20px;
+            border-width: 10px 10px 0; border-style: solid; border-color: inherit transparent;
+        }
+
+        .input-text { width: 100%; border: none; background: transparent; font-family: 'Patrick Hand', cursive; font-size: 1.4rem; outline: none; pointer-events: none; color: #1e3a8a; }
+
+        /* PESTAÑAS LATERALES */
+        .side-tabs {
+            position: absolute;
+            right: -75px;
+            top: 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 50;
+        }
+
+        .tab {
+            writing-mode: vertical-rl;
+            padding: 35px 18px;
+            border-radius: 0 20px 20px 0;
+            font-weight: 800;
+            font-size: 1rem;
+            color: white;
+            box-shadow: 5px 5px 12px rgba(0,0,0,0.2);
+            transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 2px solid rgba(255,255,255,0.3);
+            text-transform: uppercase;
+        }
+        .tab-draw { font-size: 1.8rem; margin-bottom: 8px; transform: rotate(90deg); }
+        .tab.active { transform: translateX(12px); padding-right: 45px; box-shadow: 8px 8px 20px rgba(0,0,0,0.3); border-color: white; }
+
+        .tab-casa { background-color: var(--casa); }
+        .tab-cole { background-color: var(--cole); }
+        .tab-agua { background-color: var(--agua); }
+        .tab-finde { background-color: var(--finde); }
+
+        .modal { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.96); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 2rem; backdrop-filter: blur(10px); }
+        .modal.show { display: flex; }
+        
+        .lectura-frase { font-size: 1.9rem; line-height: 2.8rem; color: #1e293b; font-weight: 600; margin-bottom: 2.8rem; font-family: 'Patrick Hand', cursive; }
+
+        #notificacion {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: #1e293b; color: white; padding: 1rem 2.5rem; border-radius: 100px;
+            font-weight: 800; z-index: 3000; opacity: 0; transition: opacity 0.4s; pointer-events: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="book-scene">
+        <div id="book" class="book">
+            
+            <!-- PORTADA -->
+            <div class="book-cover" id="cover">
+                <div class="absolute top-0 left-0 w-full h-8 bg-blue-600"></div>
+                <div class="flex flex-col items-center p-12 text-center">
+                    <div class="flex space-x-6 mb-10">
+                        <span class="text-8xl">🎨</span>
+                        <span class="text-9xl bg-slate-50 p-8 rounded-full shadow-2xl">📖</span>
+                        <span class="text-8xl">🧩</span>
+                    </div>
+                    <h1 class="text-7xl font-black text-slate-800 mb-2 tracking-tighter uppercase">MI DIARIO</h1>
+                    <p class="text-slate-400 font-bold uppercase tracking-[0.4em] text-sm mb-12">Agenda de Comunicación Personal</p>
+                    <div class="bg-slate-50 border-4 border-dashed border-blue-500 p-8 rounded-[3rem] w-full max-w-md shadow-inner">
+                        <label class="block text-[10px] font-black text-slate-500 uppercase mb-4 tracking-widest">Este libro pertenece a:</label>
+                        <input type="text" id="name-input" class="w-full bg-transparent text-center text-6xl font-caligrafia text-blue-600 outline-none" placeholder="Escribe aquí">
+                    </div>
+                    <button onclick="openDiary()" class="mt-12 bg-blue-600 text-white font-black text-3xl px-20 py-8 rounded-full shadow-[0_20px_50px_rgba(37,99,235,0.3)] active:scale-95 transition-all hover:bg-blue-700">ABRIR DIARIO ➔</button>
+                </div>
+            </div>
+
+            <!-- INTERIOR -->
+            <div class="book-content">
+                <!-- IZQUIERDA -->
+                <div class="col-left">
+                    <div class="flex justify-between items-center mb-6">
+                        <button onclick="closeDiary()" class="bg-slate-900 text-white px-5 py-3 rounded-2xl text-[9px] font-black uppercase shadow-lg">✖ PORTADA</button>
+                        <div class="flex gap-2">
+                            <button onclick="showM('estr')" class="bg-indigo-600 text-white p-2.5 rounded-xl text-[9px] font-black border-b-4 border-indigo-800 uppercase shadow-md">💡 Estrategias</button>
+                            <button onclick="showM('pasos')" class="bg-emerald-600 text-white p-2.5 rounded-xl text-[9px] font-black border-b-4 border-emerald-800 uppercase shadow-md">💭 Pasos</button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-4 mb-4 bg-slate-50 p-5 rounded-[2rem] border-2 border-slate-100 shadow-sm">
+                        <span id="situ-icon" class="text-6xl"></span>
+                        <div>
+                            <p class="text-[8px] font-black text-blue-500 uppercase tracking-widest mb-1" id="situ-target"></p>
+                            <h2 id="situ-title" class="text-xl font-black text-slate-800 uppercase tracking-tight"></h2>
+                        </div>
+                    </div>
+
+                    <div id="fields-container" class="space-y-2 overflow-y-auto pr-2"></div>
+
+                    <button onclick="saveAndClear()" class="w-full mt-4 bg-blue-600 text-white py-5 rounded-[2.5rem] font-black text-2xl shadow-xl active:scale-95 transition-all border-b-8 border-blue-800">¡GUARDAR! 💾</button>
+                    <button onclick="clearAll()" class="mt-4 text-[9px] font-bold text-slate-300 uppercase tracking-widest hover:text-red-500">Limpiar todo</button>
+                </div>
+
+                <!-- DERECHA -->
+                <div class="col-right">
+                    <div class="legend-bar">
+                        <div class="legend-item"><div class="dot bg-blue-500"></div> CASA</div>
+                        <div class="legend-item"><div class="dot bg-red-500"></div> COLE</div>
+                        <div class="legend-item"><div class="dot bg-emerald-500"></div> AGUA</div>
+                        <div class="legend-item"><div class="dot bg-amber-500"></div> FINDE</div>
+                    </div>
+                    
+                    <div class="reading-view" id="reading-view" onclick="hideKeyboard()">
+                        <p class="font-caligrafia text-3xl text-slate-400 mb-8 border-b-2 border-slate-100 pb-2">Historias de <span id="user-display" class="text-blue-600 font-bold">...</span></p>
+                        <div id="history-list"></div>
+                    </div>
+                    
+                    <div id="keyboard" class="keyboard-hidden"></div>
+                </div>
+
+                <!-- PESTAÑAS -->
+                <div class="side-tabs">
+                    <button onclick="setTab('casa')" id="tab-casa" class="tab tab-casa"><span class="tab-draw">🏠</span> CASA</button>
+                    <button onclick="setTab('cole')" id="tab-cole" class="tab tab-cole"><span class="tab-draw">🏫</span> COLE</button>
+                    <button onclick="setTab('piscina')" id="tab-piscina" class="tab tab-agua"><span class="tab-draw">🏊</span> AGUA</button>
+                    <button onclick="setTab('finde')" id="tab-finde" class="tab tab-finde"><span class="tab-draw">🗓️</span> FINDE</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ESTRATEGIAS -->
+    <div id="modal-estr" class="modal" onclick="this.classList.remove('show')">
+        <div class="bg-white rounded-[3.5rem] p-10 max-w-2xl shadow-2xl border-8 border-indigo-100 overflow-hidden flex flex-col max-h-[90vh]" onclick="event.stopPropagation()">
+            <div class="mb-8">
+                <h2 class="text-4xl font-black text-indigo-700 uppercase tracking-tight">Estrategias ANL y LNA</h2>
+                <p class="text-slate-500 font-bold text-sm italic mt-1">La comunicación es placer, no un examen.</p>
+            </div>
+            
+            <div class="space-y-6 overflow-y-auto pr-4 text-slate-700 leading-relaxed">
+                <section>
+                    <h3 class="font-black text-indigo-600 text-sm uppercase mb-3 underline tracking-widest">¿En qué consiste el ANL?</h3>
+                    <p class="text-lg font-medium">Proponemos que aprenda por **inmersión**. No se trata de "entrenar" palabras aisladas, sino de darles sentido en contextos reales.</p>
+                </section>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-blue-50 p-4 rounded-2xl border border-blue-100 shadow-inner">
+                        <h4 class="font-bold text-blue-800 text-sm mb-1 uppercase">⏰ Tiempo de Espera</h4>
+                        <p class="text-xs">Espera 10-15 segundos. Dale tiempo a su cerebro para decidir qué decir.</p>
+                    </div>
+                    <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-100 shadow-inner">
+                        <h4 class="font-bold text-emerald-800 text-sm mb-1 uppercase">🎯 Respuesta Contingente</h4>
+                        <p class="text-xs">Si toca algo "por error", actúa como si fuera a propósito. ¡Dale sentido!</p>
+                    </div>
+                </div>
+
+                <section>
+                    <h3 class="font-black text-indigo-600 text-sm uppercase mb-3 underline tracking-widest">Cómo potenciar el uso</h3>
+                    <ul class="space-y-4">
+                        <li class="flex gap-3">
+                            <span class="text-2xl bg-slate-100 p-2 rounded-xl flex items-center">🗣️</span>
+                            <div>
+                                <p class="font-black text-sm uppercase">Modelado constante (LNA):</p>
+                                <p class="text-xs">Usa tú la tablet para decirle cosas a él. Él aprende por observación.</p>
+                            </div>
+                        </li>
+                        <li class="flex gap-3">
+                            <span class="text-2xl bg-slate-100 p-2 rounded-xl flex items-center">➕</span>
+                            <div>
+                                <p class="font-black text-sm uppercase">Expansión (+1):</p>
+                                <p class="text-xs">Si él escribe "Parque", tú verbaliza: "¡Sí! Fuimos al **parque grande**".</p>
+                            </div>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+            <button onclick="this.closest('.modal').classList.remove('show')" class="w-full mt-8 bg-slate-900 text-white py-6 rounded-3xl font-black text-xl shadow-lg uppercase">Cerrar</button>
+        </div>
+    </div>
+
+    <!-- MODAL PASOS -->
+    <div id="modal-pasos" class="modal" onclick="this.classList.remove('show')">
+        <div class="bg-white rounded-[4rem] p-12 max-w-xl shadow-2xl border-8 border-emerald-100 text-center" onclick="event.stopPropagation()">
+            <h2 class="text-4xl font-black text-emerald-600 mb-10">¿CÓMO CONTAR?</h2>
+            <div class="font-caligrafia text-4xl space-y-6 text-slate-700 text-left">
+                <p>1. 📅 ¿CUÁNDO?</p>
+                <p>2. 📍 ¿DÓNDE?</p>
+                <p>3. 👥 ¿QUIÉN?</p>
+                <p>4. ⚡ ¿QUÉ PASÓ?</p>
+                <p class="text-emerald-600 font-black border-t-4 border-emerald-50 pt-6 mt-6">5. 🗣️ PREGUNTA: ¿Y TÚ?</p>
+            </div>
+            <button onclick="this.closest('.modal').classList.remove('show')" class="w-full mt-10 bg-emerald-600 text-white py-6 rounded-3xl font-black text-2xl uppercase shadow-xl">¡A ESCRIBIR!</button>
+        </div>
+    </div>
+
+    <script>
+        let currentTab = 'casa';
+        let activeInp = null;
+
+        const config = {
+            casa: { 
+                n: "Esta mañana en casa...", t: "CASA ➔ COLEGIO", i: "🏠", c: "#3b82f6", 
+                q: [
+                    { p: "Ayer tarde estuve en", e: "el parque" },
+                    { p: "¿Con quién estaba?", e: "con papá" },
+                    { p: "Lo que más me gustó fue", e: "jugar con el balón" },
+                    { p: "Hoy me siento", e: "Elegir 😊 o ☹️" },
+                    { p: "Un mensaje para mi profesor/a", e: "hoy estoy feliz" },
+                    { p: "Quiero contarte que", e: "tengo un juguete nuevo" }
+                ] 
+            },
+            cole: { 
+                n: "Hoy en el colegio...", t: "COLEGIO ➔ CASA", i: "🏫", c: "#ef4444", 
+                q: [
+                    { p: "He jugado con", e: "mis amigos" },
+                    { p: "¿Con quién he trabajado?", e: "con mi profe" },
+                    { p: "Mi actividad favorita ha sido", e: "hacer gimnasia" },
+                    { p: "En el comedor he comido", e: "arroz con tomate" },
+                    { p: "No olvides contarle a mamá", e: "que me he portado muy bien" },
+                    { p: "Quiero contarte que", e: "he hecho un dibujo" }
+                ] 
+            },
+            piscina: { 
+                n: "Día de Agua", t: "RESUMEN PISCINA", i: "🏊", c: "#10b981", 
+                q: [
+                    { p: "En el agua hoy he hecho", e: "burbujas gigantes" },
+                    { p: "He jugado con", e: "el churro azul" },
+                    { p: "Después de nadar he merendado", e: "fruta fresca" },
+                    { p: "¿Cómo me he sentido?", e: "muy valiente" },
+                    { p: "Quiero contarte que", e: "ya sé bucear" }
+                ] 
+            },
+            finde: { 
+                n: "Mi Fin de Semana", t: "RECUERDOS FINDE", i: "🗓️", c: "#f59e0b", 
+                q: [
+                    { p: "El sábado estuve en", e: "la playa" },
+                    { p: "El domingo fui a", e: "ver a los abuelos" },
+                    { p: "He jugado mucho con", e: "mis primos" },
+                    { p: "Lo mejor del fin de semana fue", e: "la pizza de cena" },
+                    { p: "Quiero contarte que", e: "ha sido divertido" }
+                ] 
+            }
+        };
+
+        const qwerty = [
+            ['😊', '😐', '☹️', '💖', '⭐', '🌈'],
+            ['Q','W','E','R','T','Y','U','I','O','P'],
+            ['A','S','D','F','G','H','J','K','L','Ñ'],
+            ['Z','X','C','V','B','N','M',',','.'],
+            ['DEL', 'ESPACIO', 'GUARDAR']
+        ];
+
+        function initKb() {
+            const kb = document.getElementById('keyboard');
+            kb.innerHTML = '';
+            qwerty.forEach(row => {
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'kb-row';
+                row.forEach(key => {
+                    const btn = document.createElement('div');
+                    btn.className = 'key';
+                    if(key === 'DEL') { btn.classList.add('key-special', 'key-del'); btn.innerText = '⌫'; }
+                    else if(key === 'ESPACIO') { btn.classList.add('key-special', 'key-space'); btn.innerText = 'ESPACIO'; }
+                    else if(key === 'GUARDAR') { btn.classList.add('key-save'); btn.innerText = '✓ LISTO'; }
+                    else if(['😊', '😐', '☹️', '💖', '⭐', '🌈'].includes(key)) { btn.classList.add('key-emoji'); btn.innerText = key; }
+                    else btn.innerText = key;
+                    btn.onmousedown = (e) => { e.preventDefault(); handleKey(key); };
+                    rowDiv.appendChild(btn);
+                });
+                kb.appendChild(rowDiv);
+            });
+        }
+
+        function handleKey(k) {
+            if(!activeInp) return;
+            if(k === 'DEL') activeInp.value = activeInp.value.slice(0,-1);
+            else if(k === 'ESPACIO') activeInp.value += ' ';
+            else if(k === 'GUARDAR') saveAndClear();
+            else activeInp.value += k.toLowerCase();
+            activeInp.dispatchEvent(new Event('input'));
+        }
+
+        function openDiary() {
+            const name = document.getElementById('name-input').value.trim() || 'Mireia';
+            localStorage.setItem('saac_v_final_name', name);
+            document.getElementById('user-display').innerText = name;
+            document.getElementById('book').classList.add('open');
+            setTimeout(refreshUI, 600);
+        }
+
+        function closeDiary() { document.getElementById('book').classList.remove('open'); hideKeyboard(); }
+        function showM(id) { document.getElementById('modal-'+id).classList.add('show'); }
+        function hideKeyboard() { 
+            const kb = document.getElementById('keyboard');
+            if(kb) kb.classList.add('keyboard-hidden'); 
+            document.querySelectorAll('.bubble').forEach(b => b.classList.remove('active')); 
+            activeInp = null; 
+        }
+        function showKeyboard() { 
+            const kb = document.getElementById('keyboard');
+            if(kb) kb.classList.remove('keyboard-hidden'); 
+        }
+        function setTab(id) { currentTab = id; refreshUI(); }
+
+        function refreshUI() {
+            const c = config[currentTab];
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            const tabBtn = document.getElementById('tab-'+currentTab);
+            if(tabBtn) tabBtn.classList.add('active');
+            
+            document.getElementById('situ-title').innerText = c.n;
+            document.getElementById('situ-target').innerText = c.t;
+            document.getElementById('situ-icon').innerText = c.i;
+            document.body.style.setProperty('--active-color', c.c);
+            const cont = document.getElementById('fields-container');
+            cont.innerHTML = '';
+            c.q.forEach((q, idx) => {
+                const div = document.createElement('div');
+                div.className = "bubble";
+                div.innerHTML = `<label class="block text-[7px] font-black text-slate-300 uppercase mb-1 tracking-widest italic">Ej: "${q.e}"</label>
+                    <p class="font-caligrafia text-blue-900 text-lg mb-0 font-bold">${q.p}...</p>
+                    <input type="text" id="inp-${idx}" class="input-text" placeholder="Toca para escribir" readonly>`;
+                div.onclick = (e) => { e.stopPropagation(); document.querySelectorAll('.bubble').forEach(b => b.classList.remove('active')); div.classList.add('active'); activeInp = div.querySelector('input'); showKeyboard(); };
+                cont.appendChild(div);
+            });
+            drawHistory();
+        }
+
+        function saveAndClear() {
+            const c = config[currentTab];
+            const entry = { id: Date.now(), situ: currentTab, date: new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }), 
+                lines: c.q.map((q, i) => { const el = document.getElementById(`inp-${i}`); const val = el ? el.value.trim() : ""; return val ? `${q.p} ${val}.` : ''; }).filter(l => l !== '') };
+            if(entry.lines.length === 0) return;
+            const db = JSON.parse(localStorage.getItem('saac_v_final_local')) || [];
+            db.unshift(entry); localStorage.setItem('saac_v_final_local', JSON.stringify(db.slice(0,15)));
+            const n = document.getElementById('notificacion'); n.style.opacity = '1'; setTimeout(() => n.style.opacity = '0', 2500);
+            refreshUI(); hideKeyboard();
+        }
+
+        function drawHistory() {
+            const cont = document.getElementById('history-list');
+            const db = JSON.parse(localStorage.getItem('saac_v_final_local')) || [];
+            cont.innerHTML = db.length ? '' : '<div class="p-16 text-center text-slate-200 font-caligrafia text-3xl">Escribe tu primera historia...</div>';
+            db.forEach(h => {
+                const div = document.createElement('div'); div.className = "mb-16 border-b-2 border-slate-50 pb-8 last:border-0";
+                div.innerHTML = `<div class="flex justify-between items-center mb-6">
+                    <span class="text-4xl p-2 bg-white rounded-full shadow-sm">${config[h.situ].i}</span>
+                    <span class="text-[10px] font-black text-slate-300 uppercase tracking-widest font-sans">${h.date}</span>
+                </div>`;
+                h.lines.forEach(l => div.innerHTML += `<p class="lectura-frase">${l}</p>`);
+                cont.appendChild(div);
+            });
+            cont.scrollTop = 0;
+        }
+
+        function clearAll() { if(confirm("¿Borrar todo el historial?")) { localStorage.removeItem('saac_v_final_local'); refreshUI(); } }
+
+        window.onload = () => { initKb(); const saved = localStorage.getItem('saac_v_final_name'); if(saved) document.getElementById('name-input').value = saved; refreshUI(); };
+    </script>
+
+    <div id="notificacion" style="position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 1.2rem 3rem; border-radius: 100px; font-weight: 800; z-index: 3000; opacity: 0; transition: opacity 0.4s; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,0.4);">ANOTADO EN EL DIARIO ✍️</div>
+</body>
+</html>
